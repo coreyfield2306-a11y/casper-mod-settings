@@ -87,6 +87,14 @@ Run something the moment a setting changes:
 _settings.Changed += id => { if (id == "horn") BlowHorn(); };
 ```
 
+Change a setting from your own code, for example after a folder window closes. The window shows the new value:
+
+```csharp
+_settings.Set("sign", "East Yard");
+```
+
+Do this on the game's main thread. `Changed` runs for it too.
+
 ## Every kind of setting
 
 The first word is the **id**. It is how the player's choice is saved, so never change it once your mod is out. The label and the help line can be changed at any time.
