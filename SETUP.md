@@ -185,5 +185,5 @@ string job = _settings.GetText(SettingsPage.Id("yard", "Ela", "tracks", "Ela tra
 - The player's choices are in `ModSettings\built-in\<your mod's identifier>.json` in the game's Railroader folder in Documents. One file for each mod.
 - If you remove a setting in a later version, its old value is ignored. If you change the lowest or highest number, a saved value is held to the new limits.
 - If several mods carry the kit, the newest copy shows the window for all of them. You never have to update for somebody else.
-- The same settings are also in the game's Preferences window, on the Mods tab.
+- The same settings are also in the game's Preferences window, on the Mods tab, and under your mod on the game's own Mods screen (Company, Settings, Mods).
 - Made for single player. Not tested in multiplayer - may or may not work.
