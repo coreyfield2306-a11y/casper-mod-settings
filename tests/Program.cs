@@ -47,6 +47,10 @@ static class Program
         Check("reset one", again.GetNumber("speed") == 10 && !again.IsChanged("speed") && !again.GetBool("horn"));
         again.ResetAll();
         Check("reset all", again.GetBool("horn") && Page(file).GetBool("horn"));
+        again.Set("speed", 20); again.Reset("speed");
+        var update = new SettingsPage("test.mod", "Test Mod", "Tester", "2.0.0", file);
+        update.Tab("General").Heading("Switching").Slider("speed", "Speed", 5, 25, 15, 1, "help", "mph");
+        Check("after a reset a new version's default counts", update.GetNumber("speed") == 15 && !update.IsChanged("speed"));
 
         // a later version drops a setting and adds one: the old value is kept, the new one starts at its default
         File.WriteAllText(file, "{\"horn\":false,\"gone\":7,\"speed\":\"junk\"}");

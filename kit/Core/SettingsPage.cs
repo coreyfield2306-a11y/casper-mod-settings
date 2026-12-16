@@ -89,7 +89,12 @@ namespace CasperSettings
             var s = Find(id);
             var accepted = s.Accept(value);
             if (accepted == null || !Allowed(s) || accepted.Equals(Get(id))) return;
-            if (!s.WithRailroad) { _file.Put(id, accepted); _file.Save(); }
+            if (!s.WithRailroad)
+            {
+                // Back at the default: nothing is kept, so a better default in a later version reaches the player.
+                if (accepted.Equals(s.Default)) _file.Drop(id); else _file.Put(id, accepted);
+                _file.Save();
+            }
             if (InWorld && (s.WithRailroad || s.HostRule)) Railroad.Put(id, accepted);
             Changed?.Invoke(id);
         }

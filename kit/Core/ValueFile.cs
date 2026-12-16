@@ -34,6 +34,7 @@ namespace CasperSettings
         public List<string> Keys => _values.Properties().Select(p => p.Name).ToList();
 
         public void Put(string key, object value) => _values[key] = new JValue(value);
+        public void Drop(string key) => _values.Remove(key);
 
         public void Save()
         {
