@@ -147,14 +147,18 @@ list.Choice("track", "Start on", () => TrackNames(), "", "Help line.");
 ## Things to click and look at
 
 ```csharp
+//           label         on the button  your code     help line
 list.Button("Start over", "Set to zero", () => Clear(), "Runs your own code.");
 list.Note("Plain words. <link=\"https://example.com\">A link</link> works too.");
 list.Warning("Finish the work before the passenger train is due.");
 list.Picture("howto.png", 120);                 // from your mod's folder, 120 high
+//         label         the text, asked again and again
 list.Live("Cars moved", () => moved + " of 20");
 list.Progress("Work done", () => moved / 20f);  // 0 to 1
 list.Custom(b => b.AddLabel("Anything the game's own screens can show."));
 ```
+
+A switch that only starts something and then turns itself off again is better as a `Button`.
 
 ## Tabs, headings and order
 
@@ -203,11 +207,15 @@ You write one yard and one track. The kit repeats it for every name in your list
 string job = _settings.GetText(SettingsPage.Id("yard", "Ela", "tracks", "Ela track 2", "job"));
 ```
 
+## Coming from another settings mod
+
+Take all of it out: its line in `Info.json` (under `required`, and under `after`), its DLL in your project file, its old code, and its name in your readme. The players' old choices are not carried over, so tell them to set them once more.
+
 ## Good to know
 
 - A **Reset** button shows up beside every setting that was changed, and **Reset all** is at the top. They put back the starting values you gave. You write nothing for it. If you give a setting a better starting value in a later version, every player who never changed it gets the new one.
 - A line about the whole page goes in a `Note` at the top of the first heading.
-- The files in `kit\Core` build without the game (they only need `Newtonsoft.Json.dll`), so you can test your page offline: `new SettingsPage(id, name, author, version, file)`.
+- The files in `kit\Core` build without the game (they only need `Newtonsoft.Json.dll`), so you can test your page offline: `new SettingsPage(id, name, author, version, file)`. Build those files into a small .NET 8 test project of their own. Your finished mod DLL itself does not run outside the game.
 - The player's choices are in `ModSettings\built-in\<your mod's identifier>.json` in the game's Railroader folder in Documents. One file for each mod.
 - If you remove a setting in a later version, its old value is ignored. If you change the lowest or highest number, a saved value is held to the new limits.
 - If several mods carry the kit, the newest copy shows the window for all of them. You never have to update for somebody else.
