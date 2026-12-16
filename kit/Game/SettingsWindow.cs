@@ -25,7 +25,7 @@ namespace CasperSettings
                 var definition = new CustomWindowDefinition
                 {
                     Identifier = Id, Title = "Mod Settings", BuilderAction = Build,
-                    Config = WindowConfig.Resizable(new Vector2Int(900, 620), new Vector2Int(700, 400), new Vector2Int(1400, 1000)),
+                    Config = WindowConfig.Resizable(new Vector2Int(900, 620), new Vector2Int(700, 400)),
                 };
                 windows.RegisterCustomWindow(definition);
                 // The game keeps a closed window with its old page and its old owner: give it the new ones.

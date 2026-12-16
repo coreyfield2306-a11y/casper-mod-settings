@@ -34,7 +34,7 @@ Your project needs these from `Railroader\Railroader_Data\Managed`. Most mods ha
 - `UnityEngine.dll`, `UnityEngine.CoreModule.dll`, `UnityEngine.UI.dll`, `UnityEngine.UIModule.dll`, `UnityEngine.ImageConversionModule.dll`, `UnityEngine.TextRenderingModule.dll`
 - `Unity.TextMeshPro.dll`, `Unity.InputSystem.dll`
 
-And one file that does not come with the game: `0Harmony.dll` (Harmony 2). Put it in your mod's folder beside your own DLL. In `Info.json` list only your own DLL under `assemblies`.
+And one file that does not come with the game: `0Harmony.dll` (Harmony 2). Put it in your mod's folder beside your own DLL. Harmony is free to pass on (MIT licence): put its licence text beside it, for example as `Harmony-LICENSE.txt`. In `Info.json` list only your own DLL under `assemblies`.
 
 `examples/ExampleMod/ExampleMod.csproj` shows all of this in a project that builds.
 

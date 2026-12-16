@@ -21,7 +21,7 @@ namespace CasperSettings
         private readonly Dictionary<SettingsHeading, UIState<bool>> _open = new Dictionary<SettingsHeading, UIState<bool>>();
         private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
 
-        /// <summary>narrow: for the Preferences window and the mod list.</summary>
+        /// <summary>narrow: the first guess for the Preferences window and the mod list. After that every row goes by the room it really has.</summary>
         public PageView(SettingsPage page, bool narrow = false) { _page = page; _narrow = narrow; _controlWidth = 220f; }
 
         /// <summary>The full page: title, tabs, settings. Takes a boxed UIPanelBuilder, see Copy.</summary>
@@ -30,7 +30,7 @@ namespace CasperSettings
             var b = (UIPanelBuilder)builder;
             Level(b.HStack(h =>
             {
-                h.VStack(v => v.AddTitle(_page.ModName, "by " + _page.Author + (_page.Version.Length > 0 ? "  |  version " + _page.Version : ""))).FlexibleWidth();
+                Rest(h.VStack(v => v.AddTitle(_page.ModName, "by " + _page.Author + (_page.Version.Length > 0 ? "  |  version " + _page.Version : ""))));
                 h.AddButtonCompact("Reset all", () => { _page.ResetAll(); b.Rebuild(); }).Tooltip("Reset all", "Puts every setting of this mod back to how it came.");
             }));
             if (_page.Tabs.Count == 1) b.VScrollView(v => DrawTab(v, _page.Tabs[0]));
@@ -73,14 +73,22 @@ namespace CasperSettings
         private void DrawRow(UIPanelBuilder row, Setting s)
         {
             // Holds the watcher, also while the row itself is hidden.
-            RowWatcher.On(row.HStack(_ => { }).gameObject, () => State(s), row.SetNeedsRebuild);
+            var watch = row.HStack(_ => { });
+            var need = Need(s);
+            bool Narrow() => IsNarrow(watch, need);
+            RowWatcher.On(watch.gameObject, () => State(s) + (Narrow() ? "<" : ">"), row.SetNeedsRebuild);
             if (!s.Visible) return;
-            var body = row.VStack(v => DrawBody(v, row, s));
+            var narrow = Narrow();
+            var body = row.VStack(v => DrawBody(v, row, s, narrow));
             if (!CanUse(s)) Gray(body.gameObject);
-            if (s.Kind != SettingKind.Note && s.Kind != SettingKind.Picture && s.Kind != SettingKind.Custom) row.AddHRule();
+            row.Spacer(4f);
+            // A line between settings. The settings below a picked name end with a line of their own.
+            if (s.Kind == SettingKind.Note || s.Kind == SettingKind.Picture || s.Kind == SettingKind.Custom || (s.Kind == SettingKind.Pick && s.Shown != null)) return;
+            row.AddHRule();
+            row.Spacer(4f);
         }
 
-        private void DrawBody(UIPanelBuilder v, UIPanelBuilder row, Setting s)
+        private void DrawBody(UIPanelBuilder v, UIPanelBuilder row, Setting s, bool narrow)
         {
             switch (s.Kind)
             {
@@ -95,15 +103,14 @@ namespace CasperSettings
                     return;
                 case SettingKind.Table:
                     DrawWords(v, s);
-                    DrawTable(v, s);
+                    DrawTable(v, s, narrow);
                     return;
             }
-            // On a narrow screen a wide control goes under its words instead of squeezing them.
-            var small = s.Kind == SettingKind.Toggle || s.Kind == SettingKind.Button || s.Kind == SettingKind.Checklist || s.Lines > 1;
-            if (_narrow && !small) DrawWords(v, s);
+            // Without the room a wide control goes under its words instead of squeezing them.
+            if (narrow) DrawWords(v, s);
             Level(v.HStack(h =>
             {
-                if (_narrow && !small) h.Spacer(); else h.VStack(w => DrawWords(w, s)).FlexibleWidth();
+                if (narrow) h.Spacer(); else Rest(h.VStack(w => DrawWords(w, s)));
                 if (s.HasValue && _page.IsChanged(s.Id) && _page.CanChange(s))
                     h.AddButtonCompact("Reset", () => { _page.Reset(s.Id); row.SetNeedsRebuild(); }).Tooltip("Changed", "Click to put this setting back to how it came.");
                 if (s.Lines == 1 && s.Kind != SettingKind.Checklist) DrawControl(h, row, s, _controlWidth);
@@ -118,11 +125,14 @@ namespace CasperSettings
                     {
                         h.Spacer(12f);
                         h.AddToggle(() => ticked.Contains(name), on => { _page.SetChecked(s.Id, name, on); row.SetNeedsRebuild(); });
-                        h.AddLabel(name).FlexibleWidth();
+                        Rest(h.AddLabel(name));
                     });
             }
             if (s.Kind == SettingKind.Pick && s.Shown != null)
-                v.HStack(h => { h.Spacer(16f); h.VStack(inner => DrawList(inner, s.Section(s.Shown))).FlexibleWidth(); });
+            {
+                v.Spacer(6f);
+                v.HStack(h => { h.Spacer(16f); Rest(h.VStack(inner => DrawList(inner, s.Section(s.Shown)))); });
+            }
         }
 
         private void DrawWords(UIPanelBuilder v, Setting s)
@@ -149,13 +159,13 @@ namespace CasperSettings
                         v => dragged = (float)s.Accept(v), s.Min, s.Max, false, _ => { if (dragged.HasValue) Set(row, s, dragged.Value); }).Width(width);
                     break;
                 case SettingKind.Number:
-                    h.AddInputField(Number(_page.GetNumber(s.Id)), text =>
+                    Box(h.AddInputField(Number(_page.GetNumber(s.Id)), text =>
                         Set(row, s, float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? (object)n : null),
-                        Number(s.Min) + " to " + Number(s.Max)).Width(width)
+                        Number(s.Min) + " to " + Number(s.Max)), width)
                         .Tooltip(s.Label, Number(s.Min) + " to " + Number(s.Max) + (string.IsNullOrEmpty(s.Unit) ? "" : " " + s.Unit));
                     break;
                 case SettingKind.Text:
-                    h.AddInputField(_page.GetText(s.Id), text => Set(row, s, text)).Width(width);
+                    Box(h.AddInputField(_page.GetText(s.Id), text => Set(row, s, text)), width);
                     break;
                 case SettingKind.Choice:
                     var now = _page.GetText(s.Id);
@@ -200,13 +210,22 @@ namespace CasperSettings
             }
         }
 
-        private void DrawTable(UIPanelBuilder v, Setting table)
+        private void DrawTable(UIPanelBuilder v, Setting table, bool narrow)
         {
             var names = table.Names();
             if (names.Count == 0) { v.AddLabel("<color=#999999>Nothing here yet.</color>"); return; }
+            if (narrow) // columns do not fit: every row becomes a small list
+            {
+                foreach (var name in names)
+                {
+                    v.AddLabel("<b>" + name + "</b>");
+                    v.HStack(h => { h.Spacer(16f); Rest(h.VStack(inner => DrawList(inner, table.Section(name)))); });
+                }
+                return;
+            }
             v.HStack(h =>
             {
-                h.AddLabel("").MinWidth(NameWidth).FlexibleWidth();
+                Rest(h.AddLabel(""));
                 foreach (var column in table.Section(names[0]).Items)
                 {
                     var head = h.AddLabel("<size=80%><color=#A89E89>" + column.Label + "</color></size>").Width(Column(column));
@@ -219,7 +238,7 @@ namespace CasperSettings
                     var cells = table.Section(name).Items;
                     var line = row.HStack(h =>
                     {
-                        h.AddLabel(name).MinWidth(NameWidth).FlexibleWidth();
+                        Rest(h.AddLabel(name));
                         foreach (var cell in cells)
                         {
                             var box = h.HStack(c => { if (cell.Visible) DrawControl(c, row, cell, Column(cell)); }).Width(Column(cell));
@@ -290,6 +309,35 @@ namespace CasperSettings
             try { return s.Amount(); }
             catch (Exception) { return 0f; }
         }
+
+        // The width a row needs to be drawn side by side. 0: it always fits.
+        private static float Need(Setting s)
+        {
+            if (s.Kind == SettingKind.Table)
+            {
+                var names = s.Names();
+                return names.Count == 0 ? 0f : NameWidth + s.Section(names[0]).Items.Sum(c => Column(c) + 4f);
+            }
+            var small = !s.HasValue && s.Kind != SettingKind.Pick && s.Kind != SettingKind.Live && s.Kind != SettingKind.Progress;
+            return small || s.Kind == SettingKind.Toggle || s.Kind == SettingKind.Checklist || s.Lines > 1 ? 0f : 500f;
+        }
+
+        // The player can resize every window the settings are in. Before the first layout there is no width yet: then the usual one for that window.
+        // Measured from the row to the right edge of the visible page: a row that holds a wide table is itself as wide as the table.
+        private bool IsNarrow(RectTransform line, float need)
+        {
+            if (need <= 0f) return false;
+            var page = line.GetComponentInParent<ScrollRect>();
+            if (page == null || page.viewport == null || page.viewport.rect.width < 1f) return _narrow;
+            var view = page.viewport;
+            return view.rect.xMax - view.InverseTransformPoint(line.position).x - line.rect.xMin < need;
+        }
+
+        // Words get the room the controls leave and wrap in it. Without a preferred width of their own a long line asks for all of it, and the buttons shrink.
+        private static void Rest(RectTransform words) => words.EqualFlexibleWidth(NameWidth).FlexibleWidth().GetComponent<LayoutElement>().minWidth = NameWidth;
+
+        // A text box asks for the width of its whole text; ours goes first, so a long folder name does not push the words aside.
+        private static RectTransform Box(RectTransform box, float width) { box.Width(width).GetComponent<LayoutElement>().layoutPriority = 2; return box; }
 
         // Controls keep their own height and sit in the middle of a tall row.
         private static void Level(RectTransform line)
