@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -28,6 +30,8 @@ namespace CasperSettings
             value = (_values[key] as JValue)?.Value;
             return value != null;
         }
+
+        public List<string> Keys => _values.Properties().Select(p => p.Name).ToList();
 
         public void Put(string key, object value) => _values[key] = new JValue(value);
 

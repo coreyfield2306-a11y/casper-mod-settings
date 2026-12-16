@@ -91,6 +91,7 @@ static class Program
         Check("search finds name or setting", rich.Mods[0].Matches("RIC") && rich.Mods[0].Matches("horn") && rich.Mods[0].Matches("") && !rich.Mods[0].Matches("zebra"));
         Check("page search text", Page(Temp()).SearchText.Contains("Cut size"));
 
+        Options.Run(Check, Temp);
         Console.WriteLine($"{run - failed}/{run} passed");
         return failed == 0 ? 0 : 1;
     }
