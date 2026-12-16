@@ -1,4 +1,4 @@
-# Mod settings, built into your mod
+# Drop-In Settings for Railroader
 
 A settings screen for Railroader mods that is compiled into the mod itself. Players download nothing extra.
 
@@ -9,4 +9,4 @@ The player presses **Ctrl+F11** and one window shows every mod that has the kit 
 
 Run the offline tests with `dotnet run --project tests`.
 
-By Casper. Copyright CasperGaming.
+By Casper. Free to use, change and ship in your own mod, also a paid one, under the [MIT licence](LICENSE). Copyright (c) 2026 CasperGaming.

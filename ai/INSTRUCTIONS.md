@@ -26,7 +26,7 @@ The kit is C# source code that is built into the mod's own DLL. It gives the mod
 - A slider or number needs sensible limits. A `Choice` must start on one of its own choices.
 - Read the map (tracks, yards, industries) inside the `() =>` lists and not in `OnModLoad`: no railroad is loaded yet at that moment.
 - Call `Set`, and everything that touches the game, only on the game's main thread.
-- In `Info.json` list only the mod's own DLL under `assemblies`. Ship `0Harmony.dll` and its licence text beside it. Never ship the game's own files.
+- In `Info.json` list only the mod's own DLL under `assemblies`. Ship `0Harmony.dll`, its licence text and the text of `kit/LICENSE.txt` beside it. Never ship the game's own files.
 - If the mod used another settings mod before, remove that requirement from `Info.json` (under `required`, and under `after` if it is there) only after every one of its settings is on the new page.
 - Do not say that it works until it was built and the user has seen the page in the game.
 

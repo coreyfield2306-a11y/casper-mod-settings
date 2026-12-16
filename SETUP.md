@@ -211,6 +211,10 @@ string job = _settings.GetText(SettingsPage.Id("yard", "Ela", "tracks", "Ela tra
 
 Take all of it out: its line in `Info.json` (under `required`, and under `after`), its DLL in your project file, its old code, and its name in your readme. The players' old choices are not carried over, so tell them to set them once more.
 
+## Licence
+
+MIT: use the kit in any mod, change it, pass it on. The one condition is that its copyright and licence text go along. Put the text of `kit/LICENSE.txt` beside your DLL, for example in the same file as the Harmony licence. Your own mod keeps any licence you like.
+
 ## Good to know
 
 - A **Reset** button shows up beside every setting that was changed, and **Reset all** is at the top. They put back the starting values you gave. You write nothing for it. If you give a setting a better starting value in a later version, every player who never changed it gets the new one.
