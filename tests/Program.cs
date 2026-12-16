@@ -82,6 +82,15 @@ static class Program
         a.Join();
         Check("joining twice is one entry", c.Mods.Count == 2);
 
+        // what the window and the Preferences tab ask of another copy
+        var log = new List<string>();
+        var rich = new Copy(new Dictionary<string, object>(), "r.mod", "Rich", 1, "Me", "2.0", o => log.Add("page " + o), o => log.Add("flat " + o), () => "horn speed");
+        rich.Join();
+        rich.Mods[0].Draw("x"); rich.Mods[0].DrawFlat("y");
+        Check("page and flat drawing travel", string.Join(",", log) == "page x,flat y");
+        Check("search finds name or setting", rich.Mods[0].Matches("RIC") && rich.Mods[0].Matches("horn") && rich.Mods[0].Matches("") && !rich.Mods[0].Matches("zebra"));
+        Check("page search text", Page(Temp()).SearchText.Contains("Cut size"));
+
         Console.WriteLine($"{run - failed}/{run} passed");
         return failed == 0 ? 0 : 1;
     }

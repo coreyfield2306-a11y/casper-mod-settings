@@ -37,6 +37,9 @@ namespace CasperSettings
             All.Add(s);
         }
 
+        /// <summary>Every label and help line, for the search box.</summary>
+        public string SearchText => string.Join("\n", All.ConvertAll(s => s.Label + " " + s.Help));
+
         public Setting Find(string id) => _byId[id];
 
         public object Get(string id)

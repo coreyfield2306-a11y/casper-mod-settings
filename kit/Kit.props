@@ -1,0 +1,7 @@
+<Project>
+  <!-- Import this in your mod's .csproj: <Import Project="path\to\kit\Kit.props" /> -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Core\*.cs" LinkBase="ModSettings" />
+    <Compile Include="$(MSBuildThisFileDirectory)Game\*.cs" LinkBase="ModSettings" />
+  </ItemGroup>
+</Project>

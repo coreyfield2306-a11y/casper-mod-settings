@@ -7,7 +7,8 @@ namespace CasperSettings
     /// <summary>
     /// One mod's copy of the kit among all of them. Copies are separate types in separate DLLs, so they share only plain
     /// .NET objects. PROTOCOL 1, FIXED FOREVER: a dictionary keyed by mod id, each value a dictionary with
-    /// "name" (string), "author" (string), "version" (string), "revision" (int), "order" (int), "draw" (Action&lt;object&gt;).
+    /// "name", "author", "version" (string), "revision", "order" (int), "draw" and "flat" (Action&lt;object&gt;, given a boxed
+    /// UI.Builder.UIPanelBuilder: the full page, and the page without tabs), "search" (Func&lt;string&gt;).
     /// Keys may be added, never renamed or retyped.
     /// </summary>
     internal sealed class Copy
@@ -18,17 +19,24 @@ namespace CasperSettings
         internal sealed class Entry
         {
             public string Id, Name, Author, Version;
-            public Action<object> Draw;
+            public Action<object> Draw, DrawFlat;
+            public Func<string> Search;
+
+            public bool Matches(string filter) => string.IsNullOrEmpty(filter)
+                || Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0
+                || Search().IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private readonly Dictionary<string, object> _shared;
         private readonly string _id, _name, _author, _version;
         private readonly int _revision;
-        private readonly Action<object> _draw;
+        private readonly Action<object> _draw, _flat;
+        private readonly Func<string> _search;
 
-        public Copy(Dictionary<string, object> shared, string id, string name, int revision, string author = "", string version = "", Action<object> draw = null)
+        public Copy(Dictionary<string, object> shared, string id, string name, int revision, string author = "", string version = "", Action<object> draw = null, Action<object> flat = null, Func<string> search = null)
         {
             _shared = shared; _id = id; _name = name; _revision = revision; _author = author; _version = version; _draw = draw ?? (_ => { });
+            _flat = flat ?? _draw; _search = search ?? (() => "");
         }
 
         public static Dictionary<string, object> SharedList()
@@ -45,7 +53,7 @@ namespace CasperSettings
             _shared[_id] = new Dictionary<string, object>
             {
                 ["name"] = _name, ["author"] = _author, ["version"] = _version,
-                ["revision"] = _revision, ["order"] = order, ["draw"] = _draw,
+                ["revision"] = _revision, ["order"] = order, ["draw"] = _draw, ["flat"] = _flat, ["search"] = _search,
             };
         }
 
@@ -60,6 +68,7 @@ namespace CasperSettings
             {
                 Id = r.Key, Name = (string)r.Value["name"], Author = (string)r.Value["author"],
                 Version = (string)r.Value["version"], Draw = (Action<object>)r.Value["draw"],
+                DrawFlat = (Action<object>)r.Value["flat"], Search = (Func<string>)r.Value["search"],
             })
             .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
