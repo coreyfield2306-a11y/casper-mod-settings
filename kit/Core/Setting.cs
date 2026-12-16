@@ -47,6 +47,8 @@ namespace CasperSettings
         public Setting ShowIf(Func<bool> rule) { _showIf = rule; return this; }
         /// <summary>Grayed out while this is false.</summary>
         public Setting EnableIf(Func<bool> rule) { _enableIf = rule; return this; }
+        /// <summary>Hotkeys: runs your own code when the player presses the key. Not while they type, and not while this is grayed out.</summary>
+        public Setting OnPress(Action action) { Click = action; return this; }
         /// <summary>Saved in the railroad's own save instead of for the whole game. In multiplayer everybody has the host's value.</summary>
         public Setting PerRailroad() { WithRailroad = true; return this; }
         /// <summary>In multiplayer everybody has the host's value and only the host can change it.</summary>

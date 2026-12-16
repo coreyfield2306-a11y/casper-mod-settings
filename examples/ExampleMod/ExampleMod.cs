@@ -59,7 +59,7 @@ namespace ExampleMod
                 world.Number("goal", "Cars a day", 0, 500, 20, "Every railroad has its own.").PerRailroad();
                 world.Toggle("rule", "Only crews may sort", false, "The host decides for everybody.").HostOnly();
 
-                page.Tab("Hotkeys").Heading("Keys").Hotkey("open", "Open the yard window", "Ctrl+Y", "Click the box, then press the keys you want.");
+                page.Tab("Hotkeys").Heading("Keys").Hotkey("open", "Open the yard window", "Ctrl+Y", "Click the box, then press the keys you want.").OnPress(() => _clicks++);
             });
             _settings.Changed += id => context.Log.Info("changed " + id + " to " + _settings.Get(id));
         }

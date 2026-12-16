@@ -40,7 +40,7 @@ namespace CasperSettings
             GameHooks.Install(context.ModIdentifier);
             _runner = new GameObject("ModSettings " + context.ModIdentifier);
             UnityEngine.Object.DontDestroyOnLoad(_runner);
-            _runner.AddComponent<KeyWatcher>();
+            _runner.AddComponent<KeyWatcher>().Page = page;
             return page;
         }
 

@@ -94,6 +94,18 @@ namespace CasperSettings
             Changed?.Invoke(id);
         }
 
+        /// <summary>Runs the code of every hotkey that pressed says went down.</summary>
+        internal void Press(Func<string, bool> pressed, Action<Setting, Exception> failed = null)
+        {
+            for (int i = 0; i < All.Count; i++) // the code that runs may add to the list
+            {
+                var s = All[i];
+                if (s.Kind != SettingKind.Hotkey || s.Click == null || !s.Enabled || !pressed(GetText(s.Id))) continue;
+                try { s.Click(); }
+                catch (Exception e) { if (failed == null) throw; failed(s, e); }
+            }
+        }
+
         public void SetChecked(string id, string name, bool ticked) =>
             Set(id, ticked ? GetList(id).Concat(new[] { name }) : GetList(id).Where(n => n != name));
 

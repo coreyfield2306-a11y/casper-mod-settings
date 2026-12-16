@@ -28,11 +28,11 @@ namespace CasperSettings
         public void Draw(object builder)
         {
             var b = (UIPanelBuilder)builder;
-            b.HStack(h =>
+            Level(b.HStack(h =>
             {
                 h.VStack(v => v.AddTitle(_page.ModName, "by " + _page.Author + (_page.Version.Length > 0 ? "  |  version " + _page.Version : ""))).FlexibleWidth();
                 h.AddButtonCompact("Reset all", () => { _page.ResetAll(); b.Rebuild(); }).Tooltip("Reset all", "Puts every setting of this mod back to how it came.");
-            });
+            }));
             if (_page.Tabs.Count == 1) b.VScrollView(v => DrawTab(v, _page.Tabs[0]));
             else b.AddTabbedPanels(_tab, t =>
             {
@@ -223,6 +223,7 @@ namespace CasperSettings
                         foreach (var cell in cells)
                         {
                             var box = h.HStack(c => { if (cell.Visible) DrawControl(c, row, cell, Column(cell)); }).Width(Column(cell));
+                            Level(box);
                             if (!CanUse(cell)) Gray(box.gameObject);
                         }
                     }); Level(line);

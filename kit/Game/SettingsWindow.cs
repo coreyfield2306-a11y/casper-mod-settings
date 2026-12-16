@@ -22,12 +22,16 @@ namespace CasperSettings
             try
             {
                 // Registered on every open: the game forgets custom windows when a map unloads, and the host copy can change.
-                windows.RegisterCustomWindow(new CustomWindowDefinition
+                var definition = new CustomWindowDefinition
                 {
                     Identifier = Id, Title = "Mod Settings", BuilderAction = Build,
                     Config = WindowConfig.Resizable(new Vector2Int(900, 620), new Vector2Int(700, 400), new Vector2Int(1400, 1000)),
-                });
-                windows.ShowWindow(Id);
+                };
+                windows.RegisterCustomWindow(definition);
+                // The game keeps a closed window with its old page and its old owner: give it the new ones.
+                var kept = windows.GetCustomWindow(Id);
+                if (kept != null) { kept.Initialize(Id, definition); kept.Show(); }
+                else windows.ShowWindow(Id);
             }
             catch (Exception e) { ModSettings.Log.Error(e, "Mod Settings window could not open"); }
         }
@@ -40,7 +44,7 @@ namespace CasperSettings
         private static void Build(UIPanelBuilder builder)
         {
             UIPanelBuilder? list = null;
-            builder.AddFilterField(s_filter, text => { s_filter = text ?? ""; list?.Rebuild(); }, "Search mods or settings", true);
+            builder.AddFilterField(s_filter, text => { s_filter = text ?? ""; list?.Rebuild(); }, "Search mods or settings", true).Height(30f);
             builder.Spacer(6f);
             builder.AddRebuildableSection(b =>
             {

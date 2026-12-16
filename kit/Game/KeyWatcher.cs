@@ -14,6 +14,7 @@ namespace CasperSettings
         private const string CapturingSlot = "casper.mod-settings.capturing";
         private static Action<string> s_onKey;
         private static Behaviour s_asker;
+        internal SettingsPage Page;
         private bool _host;
         private float _nextHostCheck;
 
@@ -43,6 +44,8 @@ namespace CasperSettings
             }
             if (_host && !Capturing && Pressed(keyboard, HostPage.Page.GetText(HostPage.OpenKey)))
                 SettingsWindow.Toggle();
+            if (!Capturing && !Typing)
+                Page.Press(key => Pressed(keyboard, key), (s, e) => ModSettings.Log.Error(e, "The hotkey \"" + s.Label + "\" of " + Page.ModName + " failed"));
         }
 
         private static void ReadKey(Keyboard keyboard)

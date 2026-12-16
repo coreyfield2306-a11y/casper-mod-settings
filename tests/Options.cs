@@ -138,6 +138,12 @@ static class Options
         rr.Values["goal"] = 77f; w.RailroadChanged("goal");
         Check("a change from outside is told", seen.Last() == "goal" && w.GetNumber("goal") == 77);
         var opened = World(rr); opened.ShareWithRailroad();
+        var pressed = 0; var keys = new SettingsPage("a/k", "K", "A", "1", Path.Combine(Temp(), "k.json"));
+        var go = keys.Tab("T").Heading("H").Hotkey("go", "Go", "Ctrl+Y", "").OnPress(() => pressed++);
+        keys.Press(k => k == "Ctrl+U"); Check("another key: nothing runs", pressed == 0);
+        keys.Press(k => k == "Ctrl+Y"); Check("the hotkey runs the mod's code", pressed == 1);
+        keys.Set("go", "Ctrl+U"); keys.Press(k => k == "Ctrl+U"); Check("the key the player chose runs it", pressed == 2);
+        go.EnableIf(() => false); keys.Press(k => true); Check("grayed out: its key does nothing", pressed == 2);
         var untouched = new FakeRailroad(); own = Temp(); World(untouched).ShareWithRailroad();
         Check("nothing changed: nothing is added to the railroad", untouched.Values.Count == 0);
         Check("host's own values go into the railroad when it opens", true.Equals(rr.Values["rule"]));
