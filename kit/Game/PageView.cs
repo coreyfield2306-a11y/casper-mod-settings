@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using TMPro;
 using UI.Builder;
 using UnityEngine;
 
@@ -23,8 +24,7 @@ namespace CasperSettings
             var b = (UIPanelBuilder)builder;
             b.HStack(h =>
             {
-                h.AddTitle(_page.ModName, "by " + _page.Author + (_page.Version.Length > 0 ? "  |  version " + _page.Version : ""));
-                h.Spacer();
+                h.VStack(v => v.AddTitle(_page.ModName, "by " + _page.Author + (_page.Version.Length > 0 ? "  |  version " + _page.Version : ""))).FlexibleWidth();
                 h.AddButtonCompact("Reset all", () => { _page.ResetAll(); b.Rebuild(); }).Tooltip("Reset all", "Puts every setting of this mod back to how it came.");
             });
             if (_page.Tabs.Count == 1) b.VScrollView(v => DrawTab(v, _page.Tabs[0]));
@@ -96,7 +96,8 @@ namespace CasperSettings
                     break;
                 case SettingKind.Hotkey:
                     var key = _page.GetText(s.Id);
-                    h.AddButton(key.Length > 0 ? key : "No key", () => KeyWatcher.Capture(pressed => Set(pressed)), text => { })
+                    TMP_Text label = null;
+                    h.AddButton(key.Length > 0 ? key : "No key", () => { label.text = "Press a key"; KeyWatcher.Capture(label, pressed => Set(pressed)); }, text => label = text)
                         .Tooltip("Change the key", "Click, then press the keys you want. Esc leaves it as it is, Backspace clears it.").Width(ControlWidth);
                     break;
             }
