@@ -218,6 +218,7 @@ MIT: use the kit in any mod, change it, pass it on. The one condition is that it
 ## Good to know
 
 - A **Reset** button shows up beside every setting that was changed, and **Reset all** is at the top. They put back the starting values you gave. You write nothing for it. If you give a setting a better starting value in a later version, every player who never changed it gets the new one.
+- The page arranges itself when the player makes the window smaller or larger. If your tabs do not fit side by side they become one dropdown, a `ButtonRow` that is too long does the same, and a slider unit that does not fit in the knob (`trains`, or `mph` with numbers over 99) moves behind the name. Short names still look best.
 - A line about the whole page goes in a `Note` at the top of the first heading.
 - The files in `kit\Core` build without the game (they only need `Newtonsoft.Json.dll`), so you can test your page offline: `new SettingsPage(id, name, author, version, file)`. Build those files into a small .NET 8 test project of their own. Your finished mod DLL itself does not run outside the game.
 - The player's choices are in `ModSettings\built-in\<your mod's identifier>.json` in the game's Railroader folder in Documents. One file for each mod.

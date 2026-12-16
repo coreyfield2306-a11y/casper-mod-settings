@@ -28,12 +28,25 @@ namespace CasperSettings
         public void Draw(object builder)
         {
             var b = (UIPanelBuilder)builder;
-            Level(b.HStack(h =>
+            var head = b.HStack(h =>
             {
                 Rest(h.VStack(v => v.AddTitle(_page.ModName, "by " + _page.Author + (_page.Version.Length > 0 ? "  |  version " + _page.Version : ""))));
                 h.AddButtonCompact("Reset all", () => { _page.ResetAll(); b.Rebuild(); }).Tooltip("Reset all", "Puts every setting of this mod back to how it came.");
-            }));
+            });
+            Level(head);
+            // Measured on what holds the page: it is still there, with its width, after the page is drawn again.
+            var holder = (RectTransform)head.parent;
+            bool TabsFit() => holder.rect.width < 1f || holder.rect.width >= _page.Tabs.Sum(t => 7.4f * t.Title.Length + 8f);
+            var fit = TabsFit();
+            RowWatcher.On(head.gameObject, () => TabsFit() ? ">" : "<", b.SetNeedsRebuild);
             if (_page.Tabs.Count == 1) b.VScrollView(v => DrawTab(v, _page.Tabs[0]));
+            else if (!fit) // more tabs than the window is wide: a dropdown holds them all
+            {
+                var titles = _page.Tabs.Select(t => t.Title).ToList();
+                int shown = Math.Max(0, titles.IndexOf(_tab.Value));
+                b.AddDropdown(titles, shown, i => { _tab.Value = titles[i]; b.SetNeedsRebuild(); });
+                b.VScrollView(v => DrawTab(v, _page.Tabs[shown]));
+            }
             else b.AddTabbedPanels(_tab, t =>
             {
                 foreach (var tab in _page.Tabs) t.AddTab(tab.Title, tab.Title, p => p.VScrollView(v => DrawTab(v, tab)));
@@ -137,7 +150,7 @@ namespace CasperSettings
 
         private void DrawWords(UIPanelBuilder v, Setting s)
         {
-            v.AddLabel(s.Label + (s.TagText == null ? "" : "  <size=75%><color=#D9A441>" + s.TagText + "</color></size>"));
+            v.AddLabel(Name(s) + (s.TagText == null ? "" : "  <size=75%><color=#D9A441>" + s.TagText + "</color></size>"));
             var help = s.Help + (s.Reload ? " <color=#E79B6A>Takes effect after the map reloads.</color>" : "");
             var why = s.HasValue ? _page.WhyNot(s) : "";
             if (why.Length > 0) help += " <color=#E79B6A>" + why + "</color>";
@@ -155,7 +168,7 @@ namespace CasperSettings
                     // While dragging only the number shown moves; the value is stored when the player lets go.
                     float? dragged = null;
                     float Shown() => dragged ?? _page.GetNumber(s.Id);
-                    KeepKnobInside(h.AddSlider(Shown, () => Number(Shown()) + (string.IsNullOrEmpty(s.Unit) ? "" : " " + s.Unit),
+                    KeepKnobInside(h.AddSlider(Shown, () => Number(Shown()) + (string.IsNullOrEmpty(s.Unit) || LongUnit(s) ? "" : " " + s.Unit),
                         v => dragged = (float)s.Accept(v), s.Min, s.Max, false, _ => { if (dragged.HasValue) Set(row, s, dragged.Value); }).Width(width));
                     break;
                 case SettingKind.Number:
@@ -171,7 +184,7 @@ namespace CasperSettings
                     var now = _page.GetText(s.Id);
                     var choices = s.Choices().ToList();
                     if (!choices.Contains(now)) choices.Insert(0, now); // for example a track that is gone
-                    if (s.AsButtons)
+                    if (s.AsButtons && choices.Sum(ButtonWidth) <= Room(width)) // longer ones do not fit in one row
                         h.AddSegmentedControlCompact(c => { foreach (var name in choices) c.AddSegment(name, name == now, () => Set(row, s, name)); });
                     else h.AddDropdown(choices, choices.IndexOf(now), i => Set(row, s, choices[i])).Width(width);
                     break;
@@ -186,12 +199,13 @@ namespace CasperSettings
                         .Tooltip("Change the key", "Click, then press the keys you want. Esc leaves it as it is, Backspace clears it.").Width(width);
                     break;
                 case SettingKind.Button:
-                    h.AddButtonCompact(s.Unit, () =>
+                    var button = h.AddButtonCompact(s.Unit, () =>
                     {
                         try { s.Click(); }
                         catch (Exception e) { ModSettings.Log.Error(e, "The button \"" + s.Unit + "\" of " + _page.ModName + " failed"); }
                         row.SetNeedsRebuild();
                     });
+                    if (ButtonWidth(s.Unit) > Room(width)) button.Tooltip(s.Unit, s.Help).Width(Room(width));
                     break;
                 case SettingKind.Live:
                     h.AddLabel(Live(s)).Width(width);
@@ -228,7 +242,7 @@ namespace CasperSettings
                 Rest(h.AddLabel(""));
                 foreach (var column in table.Section(names[0]).Items)
                 {
-                    var head = h.AddLabel("<size=80%><color=#A89E89>" + column.Label + "</color></size>").Width(Column(column));
+                    var head = h.AddLabel("<size=80%><color=#A89E89>" + Name(column) + "</color></size>").Width(Column(column));
                     if (column.Help.Length > 0) head.Tooltip(column.Label, column.Help);
                 }
             });
@@ -256,7 +270,7 @@ namespace CasperSettings
             {
                 case SettingKind.Toggle: return 60f;
                 case SettingKind.Number: return 70f;
-                case SettingKind.Button: return 90f;
+                case SettingKind.Button: return Mathf.Clamp(ButtonWidth(s.Unit), 90f, 150f);
                 case SettingKind.Slider: case SettingKind.Choice: return 150f;
                 default: return 110f;
             }
@@ -318,6 +332,7 @@ namespace CasperSettings
                 var names = s.Names();
                 return names.Count == 0 ? 0f : NameWidth + s.Section(names[0]).Items.Sum(c => Column(c) + 4f);
             }
+            if (s.Kind == SettingKind.Button && ButtonWidth(s.Unit) > 160f) return 500f;
             var small = !s.HasValue && s.Kind != SettingKind.Pick && s.Kind != SettingKind.Live && s.Kind != SettingKind.Progress;
             return small || s.Kind == SettingKind.Toggle || s.Kind == SettingKind.Checklist || s.Lines > 1 ? 0f : 500f;
         }
@@ -345,6 +360,8 @@ namespace CasperSettings
             var way = (RectTransform)slider.GetComponent<Slider>().handleRect.parent;
             way.offsetMin += new Vector2(6f, 0f);
             way.offsetMax -= new Vector2(6f, 0f);
+            // Long words such as "100 mph" touched the edge of the knob: the game then picks a smaller letter.
+            foreach (var words in way.GetComponentsInChildren<TMP_Text>(true)) words.margin += new Vector4(3f, 0f, 3f, 0f);
         }
 
         // Controls keep their own height and sit in the middle of a tall row.
@@ -359,6 +376,20 @@ namespace CasperSettings
             var group = o.AddComponent<CanvasGroup>();
             group.alpha = 0.45f; group.interactable = false; group.blocksRaycasts = false;
         }
+
+        // A little more than the game's own button takes for these words.
+        private static float ButtonWidth(string words) => 8.6f * (words ?? "").Length + 20f;
+
+        // What a row of buttons may take beside the Reset button, also in the smallest window. A column has only its own width.
+        private static float Room(float width) => width < 220f ? width : 280f;
+
+        // The knob of a slider has room for "45 mph" in the game's smallest letters. A longer unit goes behind the name instead.
+        private static bool LongUnit(Setting s) => s.Kind == SettingKind.Slider && !string.IsNullOrEmpty(s.Unit)
+            && new[] { s.Min, s.Min + s.Step, s.Max - s.Step, s.Max }.Max(n => Letters(Number(n) + " " + s.Unit)) > 6f;
+
+        private static float Letters(string words) => words.Sum(c => " .,-'ijlt/".IndexOf(c) >= 0 ? 0.5f : "mwMW".IndexOf(c) >= 0 ? 1.5f : 1f);
+
+        private static string Name(Setting s) => LongUnit(s) ? s.Label + " (" + s.Unit + ")" : s.Label;
 
         private static string Number(float n) => n.ToString("0.###", CultureInfo.InvariantCulture);
     }
