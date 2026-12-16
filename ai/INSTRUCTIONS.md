@@ -10,10 +10,10 @@ The kit is C# source code that is built into the mod's own DLL. It gives the mod
 
 1. **Look at the mod first.** Find its `.csproj`, its `Info.json`, the class that implements `IModEntryPoint`, and every place that holds a value a player may want to change. If you cannot see the files, ask the user to paste those.
 2. **Agree on the settings.** Show the user a short list: label, kind of setting, starting value, lowest and highest value, which tab and heading. Ask what is missing. The user decides the names, the order and the look.
-3. **Put the kit in the project.** Create the folder `kit` beside the `.csproj` and write every file from the part "Kit source code" below, with the same names and folders and without changing anything.
+3. **Put the kit in the project.** Create the folder `kit` beside the `.csproj` and write every file from the part "Kit source code" below, with the same names and folders and without changing anything. If you can run a script, cut the files out of this file with it instead of typing them again.
 4. **Change the project file** as the setup guide says: the `Import` line, `Compile Remove` if the project picks up `.cs` files by itself, the language version, the references, and `0Harmony.dll`.
 5. **Write the settings page** with `ModSettings.Add` in `OnModLoad`, and `ModSettings.Remove` in `OnModUnload`.
-6. **Use the values** in the mod's own code instead of the old fixed numbers. Read them when they are needed, or react to `Changed`.
+6. **Use the values** in the mod's own code instead of the old fixed numbers. Read them when they are needed, or react to `Changed`. `Changed` does not run for values saved earlier: apply them once yourself after `Add`.
 7. **Build it** and fix what the compiler reports. Then tell the user how to check it: start the game, load a railroad, press Ctrl+F11.
 
 ## Rules
@@ -27,7 +27,7 @@ The kit is C# source code that is built into the mod's own DLL. It gives the mod
 - Read the map (tracks, yards, industries) inside the `() =>` lists and not in `OnModLoad`: no railroad is loaded yet at that moment.
 - Call `Set`, and everything that touches the game, only on the game's main thread.
 - In `Info.json` list only the mod's own DLL under `assemblies`. Ship `0Harmony.dll` and its licence text beside it. Never ship the game's own files.
-- If the mod used another settings mod before, remove that requirement from `Info.json` only after every one of its settings is on the new page.
+- If the mod used another settings mod before, remove that requirement from `Info.json` (under `required`, and under `after` if it is there) only after every one of its settings is on the new page.
 - Do not say that it works until it was built and the user has seen the page in the game.
 
 ## If something goes wrong

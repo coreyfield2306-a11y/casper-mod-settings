@@ -155,8 +155,8 @@ namespace CasperSettings
                     // While dragging only the number shown moves; the value is stored when the player lets go.
                     float? dragged = null;
                     float Shown() => dragged ?? _page.GetNumber(s.Id);
-                    h.AddSlider(Shown, () => Number(Shown()) + (string.IsNullOrEmpty(s.Unit) ? "" : " " + s.Unit),
-                        v => dragged = (float)s.Accept(v), s.Min, s.Max, false, _ => { if (dragged.HasValue) Set(row, s, dragged.Value); }).Width(width);
+                    KeepKnobInside(h.AddSlider(Shown, () => Number(Shown()) + (string.IsNullOrEmpty(s.Unit) ? "" : " " + s.Unit),
+                        v => dragged = (float)s.Accept(v), s.Min, s.Max, false, _ => { if (dragged.HasValue) Set(row, s, dragged.Value); }).Width(width));
                     break;
                 case SettingKind.Number:
                     Box(h.AddInputField(Number(_page.GetNumber(s.Id)), text =>
@@ -338,6 +338,14 @@ namespace CasperSettings
 
         // A text box asks for the width of its whole text; ours goes first, so a long folder name does not push the words aside.
         private static RectTransform Box(RectTransform box, float width) { box.Width(width).GetComponent<LayoutElement>().layoutPriority = 2; return box; }
+
+        // The game's knob reaches past the ends of its track, over the scroll bar or the Reset button.
+        private static void KeepKnobInside(RectTransform slider)
+        {
+            var way = (RectTransform)slider.GetComponent<Slider>().handleRect.parent;
+            way.offsetMin += new Vector2(6f, 0f);
+            way.offsetMax -= new Vector2(6f, 0f);
+        }
 
         // Controls keep their own height and sit in the middle of a tall row.
         private static void Level(RectTransform line)

@@ -24,7 +24,7 @@ Put it inside `<Project>`. If your project picks up every `.cs` file by itself (
 
 Put that group above the `Import` line.
 
-The kit needs `<TargetFramework>net472</TargetFramework>` and `<LangVersion>8.0</LangVersion>` or higher.
+The kit needs `<TargetFramework>net472</TargetFramework>` and `<LangVersion>8.0</LangVersion>` or higher. Write the language version down: without it a net472 project gets an older one that is too low.
 
 ## 3. Point to the game's files
 
@@ -34,7 +34,9 @@ Your project needs these from `Railroader\Railroader_Data\Managed`. Most mods ha
 - `UnityEngine.dll`, `UnityEngine.CoreModule.dll`, `UnityEngine.UI.dll`, `UnityEngine.UIModule.dll`, `UnityEngine.ImageConversionModule.dll`, `UnityEngine.TextRenderingModule.dll`
 - `Unity.TextMeshPro.dll`, `Unity.InputSystem.dll`
 
-And one file that does not come with the game: `0Harmony.dll` (Harmony 2). Put it in your mod's folder beside your own DLL. Harmony is free to pass on (MIT licence): put its licence text beside it, for example as `Harmony-LICENSE.txt`. In `Info.json` list only your own DLL under `assemblies`.
+If your project turns the automatic references off (as the example does with `NoStdLib`), also point to `mscorlib.dll`, `netstandard.dll`, `System.dll` and `System.Core.dll` from the same folder.
+
+And one file that does not come with the game: `0Harmony.dll` (Harmony 2). Put it in your mod's folder beside your own DLL. Harmony is free to pass on (MIT licence): put its licence text beside it, for example as `Harmony-LICENSE.txt`, or in the notices file you already have. In `Info.json` list only your own DLL under `assemblies`.
 
 `examples/ExampleMod/ExampleMod.csproj` shows all of this in a project that builds.
 
@@ -66,6 +68,8 @@ Build, start the game, load a railroad and press **Ctrl+F11**. Your mod is in th
 
 Call `ModSettings.Add` once, in `OnModLoad`, and `ModSettings.Remove` in `OnModUnload`.
 
+If the page cannot be made, for example because an id is used twice, `Add` throws an error that says why. To keep the rest of your mod running then, catch it, write it to `context.Log`, call `ModSettings.Remove()` and go on with your own starting values.
+
 ## 5. Use the values
 
 ```csharp
@@ -87,6 +91,14 @@ Run something the moment a setting changes:
 _settings.Changed += id => { if (id == "horn") BlowHorn(); };
 ```
 
+`Changed` does **not** run for what was saved before: the player's choices are simply there after `ModSettings.Add`. If your mod has to do something with them, do it once yourself right after `Add`:
+
+```csharp
+_settings = ModSettings.Add(/* ... */);
+UseSettings();                              // once, with what the player chose before
+_settings.Changed += id => UseSettings();   // and after every change
+```
+
 Change a setting from your own code, for example after a folder window closes. The window shows the new value:
 
 ```csharp
@@ -94,6 +106,8 @@ _settings.Set("sign", "East Yard");
 ```
 
 Do this on the game's main thread. `Changed` runs for it too.
+
+If the real value lives somewhere else, for example in a preference that several mods share, call `Set` with it after `Add` and **before** you add your code to `Changed`. The row does not follow later changes from outside by itself.
 
 ## Every kind of setting
 
@@ -166,6 +180,7 @@ list.Number("goal", "Cars a day", 0, 500, 20, "Help line.").PerRailroad();
 - `NeedsReload`: tells the player the change works after the map reloads.
 - `EnableIf`: grayed out until your rule is true. `ShowIf`: hidden until it is true.
 - `PerRailroad`: saved with that railroad instead of for the whole game. It can be changed only while a railroad is loaded.
+- `HostOnly`: in multiplayer the host's value counts for everybody and only the host can change it (not tested, see below).
 
 ## A dropdown that changes the page, and tables
 
@@ -190,6 +205,9 @@ string job = _settings.GetText(SettingsPage.Id("yard", "Ela", "tracks", "Ela tra
 
 ## Good to know
 
+- A **Reset** button shows up beside every setting that was changed, and **Reset all** is at the top. They put back the starting values you gave. You write nothing for it. If you give a setting a better starting value in a later version, every player who never changed it gets the new one.
+- A line about the whole page goes in a `Note` at the top of the first heading.
+- The files in `kit\Core` build without the game (they only need `Newtonsoft.Json.dll`), so you can test your page offline: `new SettingsPage(id, name, author, version, file)`.
 - The player's choices are in `ModSettings\built-in\<your mod's identifier>.json` in the game's Railroader folder in Documents. One file for each mod.
 - If you remove a setting in a later version, its old value is ignored. If you change the lowest or highest number, a saved value is held to the new limits.
 - If several mods carry the kit, the newest copy shows the window for all of them. You never have to update for somebody else.
