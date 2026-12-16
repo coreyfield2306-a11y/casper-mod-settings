@@ -8,6 +8,8 @@
     <DisableStandardFrameworkResolution>true</DisableStandardFrameworkResolution>
     <NoStdLib>true</NoStdLib>
     <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Harmony 2 does not come with the game: put 0Harmony.dll in this folder. -->
+    <HarmonyPath Condition="'$(HarmonyPath)' == ''">$(MSBuildThisFileDirectory)0Harmony.dll</HarmonyPath>
     <Authors>Casper</Authors><Company>CasperGaming</Company>
   </PropertyGroup>
   <Import Project="../../kit/Kit.props" />
@@ -18,4 +20,8 @@
     <Reference Include="$(GameManagedDir)/UnityEngine.dll;$(GameManagedDir)/UnityEngine.CoreModule.dll;$(GameManagedDir)/UnityEngine.UI.dll;$(GameManagedDir)/UnityEngine.UIModule.dll;$(GameManagedDir)/UnityEngine.ImageConversionModule.dll;$(GameManagedDir)/UnityEngine.TextRenderingModule.dll;$(GameManagedDir)/Unity.TextMeshPro.dll;$(GameManagedDir)/Unity.InputSystem.dll" Private="false" />
     <Reference Include="$(HarmonyPath)" Private="false" />
   </ItemGroup>
+  <Target Name="NeedsFiles" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameManagedDir)/Railroader.dll')" Text="Game not found. Put your Railroader_Data\Managed folder in GameManagedDir in Directory.Build.props." />
+    <Error Condition="!Exists('$(HarmonyPath)')" Text="Put 0Harmony.dll (Harmony 2) beside ExampleMod.csproj." />
+  </Target>
 </Project>

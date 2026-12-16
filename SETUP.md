@@ -38,7 +38,7 @@ If your project turns the automatic references off (as the example does with `No
 
 And one file that does not come with the game: `0Harmony.dll` (Harmony 2). Put it in your mod's folder beside your own DLL. Harmony is free to pass on (MIT licence): put its licence text beside it, for example as `Harmony-LICENSE.txt`, or in the notices file you already have. In `Info.json` list only your own DLL under `assemblies`.
 
-`examples/ExampleMod/ExampleMod.csproj` shows all of this in a project that builds.
+`examples/ExampleMod/ExampleMod.csproj` shows all of this in a project that builds. Put `0Harmony.dll` beside it first. If your game is not in the usual Steam folder, change `GameManagedDir` in `Directory.Build.props`.
 
 ## 4. List your settings
 
