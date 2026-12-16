@@ -53,9 +53,12 @@ namespace CasperSettings
                 if (mods.Count == 0) { b.AddLabelEmptyState("No mod or setting matches."); return; }
                 if (mods.All(m => m.Id != s_selected.Value)) s_selected.Value = mods[0].Id;
                 var rows = mods.Select(m => new UIPanelBuilder.ListItem<Copy.Entry>(m.Id, m, null, m.Name)).ToList();
-                b.AddListDetail(rows, s_selected, DrawPage, 230f).FlexibleHeight();
+                b.AddListDetail(rows, s_selected, DrawPage, ListWidth()).FlexibleHeight();
             });
         }
+
+        // Room for the longest name in the list, also while it is picked and bold. A very long one still ends in dots.
+        private static float ListWidth() => Mathf.Clamp(ModSettings.Self.Mods.Max(m => m.Name.Length) * 9.6f + 28f, 230f, 300f);
 
         private static void DrawPage(UIPanelBuilder b, Copy.Entry mod)
         {

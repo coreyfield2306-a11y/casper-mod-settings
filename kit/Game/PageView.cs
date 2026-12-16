@@ -306,7 +306,7 @@ namespace CasperSettings
 
         private static float Amount(Setting s)
         {
-            try { return s.Amount(); }
+            try { var n = s.Amount(); return n > 0f ? Math.Min(n, 1f) : 0f; } // also when it is no number
             catch (Exception) { return 0f; }
         }
 

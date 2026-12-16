@@ -69,6 +69,11 @@ static class Options
         Check("comes alive", r.CanChange(later) && hidden.Visible);
         var bad = rh.Text("boom", "Boom", "x", "").ShowIf(() => throw new InvalidOperationException());
         Check("a rule that fails does not hide the setting", bad.Visible);
+        var noList = rh.Choice("track", "Track", () => throw new InvalidOperationException(), "Track 1", "");
+        var nullList = rh.Checklist("tracks", "Tracks", () => null, "");
+        bool Empty(Setting x) { try { return x.Choices().Count == 0; } catch (Exception) { return false; } }
+        Check("a list that fails is an empty list", Empty(noList) && Empty(nullList));
+        Check("and the player's choice stays", r.GetText("track") == "Track 1");
 
         // a dropdown that changes what is below it, with a table inside
         var yards = new List<string> { "Bryson", "Ela" };

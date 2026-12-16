@@ -22,7 +22,7 @@ namespace CasperSettings
         public SettingKind Kind;
         public object Default;
         public float Min, Max, Step;
-        public Func<IReadOnlyList<string>> Choices;
+        public Func<IReadOnlyList<string>> ChoiceList;
         public bool OpenChoices;   // the list comes from the game and may change: any text is kept
         public bool AsButtons, IsWarning;
         public int Lines = 1;
@@ -67,6 +67,13 @@ namespace CasperSettings
         }
 
         internal Setting From(Func<IEnumerable<string>> names) { _names = names; return this; }
+
+        /// <summary>The choices right now. A list that fails is an empty one, for example when no map is loaded yet.</summary>
+        public IReadOnlyList<string> Choices()
+        {
+            try { return ChoiceList() ?? new string[0]; }
+            catch (Exception) { return new string[0]; }
+        }
 
         /// <summary>Tables and picks: the names in the list right now.</summary>
         public List<string> Names()

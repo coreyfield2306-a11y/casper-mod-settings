@@ -24,7 +24,14 @@ namespace CasperSettings
 
             public bool Matches(string filter) => string.IsNullOrEmpty(filter)
                 || Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0
-                || Search().IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0;
+                || Words().IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0;
+
+            // One mod that fails must not empty the list for the others.
+            private string Words()
+            {
+                try { return Search() ?? ""; }
+                catch (Exception) { return ""; }
+            }
         }
 
         private readonly Dictionary<string, object> _shared;

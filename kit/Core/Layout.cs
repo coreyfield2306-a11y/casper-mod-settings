@@ -56,22 +56,22 @@ namespace CasperSettings
 
         /// <summary>A dropdown.</summary>
         public Setting Choice(string id, string label, IReadOnlyList<string> choices, string def, string help) =>
-            Add(id, label, help, SettingKind.Choice, def, s => s.Choices = () => choices);
+            Add(id, label, help, SettingKind.Choice, def, s => s.ChoiceList = () => choices);
 
         /// <summary>A dropdown whose list is asked for each time, for example the tracks of the loaded map.</summary>
         public Setting Choice(string id, string label, Func<IReadOnlyList<string>> choices, string def, string help) =>
-            Add(id, label, help, SettingKind.Choice, def, s => { s.Choices = choices; s.OpenChoices = true; });
+            Add(id, label, help, SettingKind.Choice, def, s => { s.ChoiceList = choices; s.OpenChoices = true; });
 
         /// <summary>A few choices side by side, one click each.</summary>
         public Setting ButtonRow(string id, string label, IReadOnlyList<string> choices, string def, string help) =>
-            Add(id, label, help, SettingKind.Choice, def, s => { s.Choices = () => choices; s.AsButtons = true; });
+            Add(id, label, help, SettingKind.Choice, def, s => { s.ChoiceList = () => choices; s.AsButtons = true; });
 
         /// <summary>Tick as many as you like.</summary>
         public Setting Checklist(string id, string label, IReadOnlyList<string> choices, IReadOnlyList<string> def, string help) =>
-            Add(id, label, help, SettingKind.Checklist, def, s => s.Choices = () => choices);
+            Add(id, label, help, SettingKind.Checklist, def, s => s.ChoiceList = () => choices);
 
         public Setting Checklist(string id, string label, Func<IReadOnlyList<string>> choices, string help) =>
-            Add(id, label, help, SettingKind.Checklist, "", s => { s.Choices = choices; s.OpenChoices = true; });
+            Add(id, label, help, SettingKind.Checklist, "", s => { s.ChoiceList = choices; s.OpenChoices = true; });
 
         /// <summary>A color as text, "#RRGGBB".</summary>
         public Setting Color(string id, string label, string def, string help) =>
