@@ -25,14 +25,17 @@ namespace CasperSettings
         internal static Copy Self { get; private set; }
         internal static IModLogger Log { get; private set; }
         private static GameObject _runner;
+        private static RailroadStore s_railroad;
 
         public static SettingsPage Add(IModContext context, string name, string author, string version, Action<SettingsPage> describe)
         {
             Log = context.Log;
-            var page = new SettingsPage(context.ModIdentifier, name, author, version, ValuesPath(context.ModIdentifier));
+            var page = new SettingsPage(context.ModIdentifier, name, author, version, ValuesPath(context.ModIdentifier)) { Folder = context.ModDirectory };
             describe(page);
+            s_railroad = new RailroadStore(page);
+            page.Railroad = s_railroad;
             var view = new PageView(page);
-            Self = new Copy(Copy.SharedList(), context.ModIdentifier, name, Revision, author, version, view.Draw, view.DrawFlat, () => page.SearchText);
+            Self = new Copy(Copy.SharedList(), context.ModIdentifier, name, Revision, author, version, view.Draw, new PageView(page, true).DrawFlat, () => page.SearchText);
             Self.Join();
             GameHooks.Install(context.ModIdentifier);
             _runner = new GameObject("ModSettings " + context.ModIdentifier);
@@ -48,6 +51,7 @@ namespace CasperSettings
             Self.Leave();
             Self = null;
             GameHooks.Remove();
+            s_railroad.Dispose();
             UnityEngine.Object.Destroy(_runner);
         }
 

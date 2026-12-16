@@ -115,7 +115,7 @@ namespace CasperSettings
         {
             if (!InWorld || Guest) return;
             foreach (var id in Stored())
-                if (Find(id).HostRule && !(Railroad.TryGet(id, out var there) && Get(id).Equals(Find(id).Accept(there)))) Railroad.Put(id, Get(id));
+                if (Find(id).HostRule && !Get(id).Equals(Railroad.TryGet(id, out var there) ? Find(id).Accept(there) : Find(id).Default)) Railroad.Put(id, Get(id));
         }
 
         /// <summary>A value in the railroad was changed by somebody else.</summary>

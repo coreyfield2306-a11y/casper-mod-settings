@@ -5,7 +5,7 @@ namespace CasperSettings
     {
         public const string Id = "casper/mod-settings-window", OpenKey = "open";
         private static SettingsPage s_page;
-        private static PageView s_view;
+        private static PageView s_view, s_narrow;
 
         public static SettingsPage Page
         {
@@ -23,10 +23,11 @@ namespace CasperSettings
             get
             {
                 s_view = s_view ?? new PageView(Page);
+                s_narrow = s_narrow ?? new PageView(Page, true);
                 return new Copy.Entry
                 {
                     Id = Id, Name = Page.ModName, Author = Page.Author, Version = "",
-                    Draw = s_view.Draw, DrawFlat = s_view.DrawFlat, Search = () => Page.SearchText,
+                    Draw = s_view.Draw, DrawFlat = s_narrow.DrawFlat, Search = () => Page.SearchText,
                 };
             }
         }

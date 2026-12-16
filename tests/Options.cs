@@ -138,6 +138,8 @@ static class Options
         rr.Values["goal"] = 77f; w.RailroadChanged("goal");
         Check("a change from outside is told", seen.Last() == "goal" && w.GetNumber("goal") == 77);
         var opened = World(rr); opened.ShareWithRailroad();
+        var untouched = new FakeRailroad(); own = Temp(); World(untouched).ShareWithRailroad();
+        Check("nothing changed: nothing is added to the railroad", untouched.Values.Count == 0);
         Check("host's own values go into the railroad when it opens", true.Equals(rr.Values["rule"]));
     }
 }

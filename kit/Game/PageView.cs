@@ -1,22 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using TMPro;
 using UI.Builder;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CasperSettings
 {
     /// <summary>Draws one mod's page with the game's own controls.</summary>
     internal sealed class PageView
     {
-        private const float ControlWidth = 220f;
+        private const float NameWidth = 120f;
+        private readonly bool _narrow;
+        private readonly float _controlWidth;
         private readonly SettingsPage _page;
         private readonly UIState<string> _tab = new UIState<string>(null);
         private readonly Dictionary<SettingsHeading, UIState<bool>> _open = new Dictionary<SettingsHeading, UIState<bool>>();
+        private readonly Dictionary<string, Texture2D> _pictures = new Dictionary<string, Texture2D>();
 
-        public PageView(SettingsPage page) { _page = page; }
+        /// <summary>narrow: for the Preferences window and the mod list.</summary>
+        public PageView(SettingsPage page, bool narrow = false) { _page = page; _narrow = narrow; _controlWidth = 220f; }
 
         /// <summary>The full page: title, tabs, settings. Takes a boxed UIPanelBuilder, see Copy.</summary>
         public void Draw(object builder)
@@ -46,61 +52,255 @@ namespace CasperSettings
             foreach (var heading in tab.Headings)
             {
                 if (!_open.TryGetValue(heading, out var open)) _open[heading] = open = new UIState<bool>(heading.StartsOpen);
-                b.AddExpandable(heading.Title, open, x => { foreach (var s in heading.Settings) x.AddRebuildableSection(row => DrawRow(row, s)); }, ExpandableStyle.SectionHeader);
+                b.AddExpandable(heading.Title, open, x => DrawList(x, heading), ExpandableStyle.SectionHeader);
             }
+        }
+
+        private void DrawList(UIPanelBuilder b, SettingsList list)
+        {
+            foreach (var s in list.Items)
+                b.AddRebuildableSection(row =>
+                {
+                    try { DrawRow(row, s); }
+                    catch (Exception e)
+                    {
+                        ModSettings.Log.Error(e, "Mod Settings: \"" + s.Label + "\" of " + _page.ModName + " could not be drawn");
+                        row.AddLabel("This setting could not be shown.");
+                    }
+                });
         }
 
         private void DrawRow(UIPanelBuilder row, Setting s)
         {
-            row.HStack(h =>
-            {
-                h.VStack(v =>
-                {
-                    v.AddLabel(s.Label + (s.TagText == null ? "" : "  <size=75%><color=#D9A441>" + s.TagText + "</color></size>"));
-                    var help = s.Help + (s.Reload ? " <color=#E79B6A>Takes effect after the map reloads.</color>" : "");
-                    if (help.Length > 0) v.AddLabel("<size=80%><color=#A89E89>" + help + "</color></size>");
-                }).FlexibleWidth();
-                if (_page.IsChanged(s.Id))
-                    h.AddButtonCompact("Reset", () => { _page.Reset(s.Id); row.SetNeedsRebuild(); }).Tooltip("Changed", "Click to put this setting back to how it came.");
-                DrawControl(h, row, s);
-            });
-            row.AddHRule();
+            // Holds the watcher, also while the row itself is hidden.
+            RowWatcher.On(row.HStack(_ => { }).gameObject, () => State(s), row.SetNeedsRebuild);
+            if (!s.Visible) return;
+            var body = row.VStack(v => DrawBody(v, row, s));
+            if (!CanUse(s)) Gray(body.gameObject);
+            if (s.Kind != SettingKind.Note && s.Kind != SettingKind.Picture && s.Kind != SettingKind.Custom) row.AddHRule();
         }
 
-        private void DrawControl(UIPanelBuilder h, UIPanelBuilder row, Setting s)
+        private void DrawBody(UIPanelBuilder v, UIPanelBuilder row, Setting s)
         {
-            void Set(object value) { _page.Set(s.Id, value); row.SetNeedsRebuild(); }
+            switch (s.Kind)
+            {
+                case SettingKind.Note:
+                    v.AddLabel(s.IsWarning ? "<color=#E79B6A>" + s.Label + "</color>" : s.Label);
+                    return;
+                case SettingKind.Picture:
+                    DrawPicture(v, s);
+                    return;
+                case SettingKind.Custom:
+                    s.Draw(v);
+                    return;
+                case SettingKind.Table:
+                    DrawWords(v, s);
+                    DrawTable(v, s);
+                    return;
+            }
+            // On a narrow screen a wide control goes under its words instead of squeezing them.
+            var small = s.Kind == SettingKind.Toggle || s.Kind == SettingKind.Button || s.Kind == SettingKind.Checklist || s.Lines > 1;
+            if (_narrow && !small) DrawWords(v, s);
+            Level(v.HStack(h =>
+            {
+                if (_narrow && !small) h.Spacer(); else h.VStack(w => DrawWords(w, s)).FlexibleWidth();
+                if (s.HasValue && _page.IsChanged(s.Id) && _page.CanChange(s))
+                    h.AddButtonCompact("Reset", () => { _page.Reset(s.Id); row.SetNeedsRebuild(); }).Tooltip("Changed", "Click to put this setting back to how it came.");
+                if (s.Lines == 1 && s.Kind != SettingKind.Checklist) DrawControl(h, row, s, _controlWidth);
+            }));
+            if (s.Lines > 1)
+                v.AddMultilineTextEditor(_page.GetText(s.Id), "", _ => { }, text => Set(row, s, text)).Height(s.Lines * 20f + 12f);
+            if (s.Kind == SettingKind.Checklist)
+            {
+                var ticked = _page.GetList(s.Id);
+                foreach (var name in s.Choices())
+                    v.HStack(h =>
+                    {
+                        h.Spacer(12f);
+                        h.AddToggle(() => ticked.Contains(name), on => { _page.SetChecked(s.Id, name, on); row.SetNeedsRebuild(); });
+                        h.AddLabel(name).FlexibleWidth();
+                    });
+            }
+            if (s.Kind == SettingKind.Pick && s.Shown != null)
+                v.HStack(h => { h.Spacer(16f); h.VStack(inner => DrawList(inner, s.Section(s.Shown))).FlexibleWidth(); });
+        }
+
+        private void DrawWords(UIPanelBuilder v, Setting s)
+        {
+            v.AddLabel(s.Label + (s.TagText == null ? "" : "  <size=75%><color=#D9A441>" + s.TagText + "</color></size>"));
+            var help = s.Help + (s.Reload ? " <color=#E79B6A>Takes effect after the map reloads.</color>" : "");
+            var why = s.HasValue ? _page.WhyNot(s) : "";
+            if (why.Length > 0) help += " <color=#E79B6A>" + why + "</color>";
+            if (help.Length > 0) v.AddLabel("<size=80%><color=#A89E89>" + help.Trim() + "</color></size>");
+        }
+
+        private void DrawControl(UIPanelBuilder h, UIPanelBuilder row, Setting s, float width)
+        {
             switch (s.Kind)
             {
                 case SettingKind.Toggle:
-                    h.AddToggle(() => _page.GetBool(s.Id), on => Set(on));
+                    h.AddToggle(() => _page.GetBool(s.Id), on => Set(row, s, on));
                     break;
                 case SettingKind.Slider:
                     // While dragging only the number shown moves; the value is stored when the player lets go.
                     float? dragged = null;
                     float Shown() => dragged ?? _page.GetNumber(s.Id);
                     h.AddSlider(Shown, () => Number(Shown()) + (string.IsNullOrEmpty(s.Unit) ? "" : " " + s.Unit),
-                        v => dragged = (float)s.Accept(v), s.Min, s.Max, false, _ => { if (dragged.HasValue) Set(dragged.Value); }).Width(ControlWidth);
+                        v => dragged = (float)s.Accept(v), s.Min, s.Max, false, _ => { if (dragged.HasValue) Set(row, s, dragged.Value); }).Width(width);
                     break;
                 case SettingKind.Number:
                     h.AddInputField(Number(_page.GetNumber(s.Id)), text =>
-                        Set(float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? (object)n : null),
-                        Number(s.Min) + " to " + Number(s.Max)).Width(ControlWidth);
+                        Set(row, s, float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? (object)n : null),
+                        Number(s.Min) + " to " + Number(s.Max)).Width(width)
+                        .Tooltip(s.Label, Number(s.Min) + " to " + Number(s.Max) + (string.IsNullOrEmpty(s.Unit) ? "" : " " + s.Unit));
                     break;
                 case SettingKind.Text:
-                    h.AddInputField(_page.GetText(s.Id), text => Set(text)).Width(ControlWidth);
+                    h.AddInputField(_page.GetText(s.Id), text => Set(row, s, text)).Width(width);
                     break;
                 case SettingKind.Choice:
-                    var choices = s.Choices.ToList();
-                    h.AddDropdown(choices, choices.IndexOf(_page.GetText(s.Id)), i => Set(choices[i])).Width(ControlWidth);
+                    var now = _page.GetText(s.Id);
+                    var choices = s.Choices().ToList();
+                    if (!choices.Contains(now)) choices.Insert(0, now); // for example a track that is gone
+                    if (s.AsButtons)
+                        h.AddSegmentedControlCompact(c => { foreach (var name in choices) c.AddSegment(name, name == now, () => Set(row, s, name)); });
+                    else h.AddDropdown(choices, choices.IndexOf(now), i => Set(row, s, choices[i])).Width(width);
+                    break;
+                case SettingKind.Color:
+                    string picked = null; // stored when the picker closes: drawing the row again would shut it
+                    h.AddColorDropdown(_page.GetText(s.Id), () => { }, hex => picked = hex, hex => Set(row, s, hex ?? picked)).Width(width);
                     break;
                 case SettingKind.Hotkey:
                     var key = _page.GetText(s.Id);
                     TMP_Text label = null;
-                    h.AddButton(key.Length > 0 ? key : "No key", () => { label.text = "Press a key"; KeyWatcher.Capture(label, pressed => Set(pressed)); }, text => label = text)
-                        .Tooltip("Change the key", "Click, then press the keys you want. Esc leaves it as it is, Backspace clears it.").Width(ControlWidth);
+                    h.AddButton(key.Length > 0 ? key : "No key", () => { label.text = "Press a key"; KeyWatcher.Capture(label, pressed => Set(row, s, pressed)); }, text => label = text)
+                        .Tooltip("Change the key", "Click, then press the keys you want. Esc leaves it as it is, Backspace clears it.").Width(width);
+                    break;
+                case SettingKind.Button:
+                    h.AddButtonCompact(s.Unit, () =>
+                    {
+                        try { s.Click(); }
+                        catch (Exception e) { ModSettings.Log.Error(e, "The button \"" + s.Unit + "\" of " + _page.ModName + " failed"); }
+                        row.SetNeedsRebuild();
+                    });
+                    break;
+                case SettingKind.Live:
+                    h.AddLabel(Live(s)).Width(width);
+                    break;
+                case SettingKind.Progress:
+                    h.AddProgressBar(Amount(s)).Width(width);
+                    break;
+                case SettingKind.Pick:
+                    var names = s.Names();
+                    if (names.Count == 0) h.AddLabel("Nothing to choose yet").Width(width);
+                    else h.AddDropdown(names, names.IndexOf(s.Shown), i => { s.Chosen = names[i]; row.SetNeedsRebuild(); }).Width(width);
+                    break;
+                case SettingKind.Note:
+                    h.AddLabel(s.Label).Width(width);
                     break;
             }
+        }
+
+        private void DrawTable(UIPanelBuilder v, Setting table)
+        {
+            var names = table.Names();
+            if (names.Count == 0) { v.AddLabel("<color=#999999>Nothing here yet.</color>"); return; }
+            v.HStack(h =>
+            {
+                h.AddLabel("").MinWidth(NameWidth).FlexibleWidth();
+                foreach (var column in table.Section(names[0]).Items)
+                {
+                    var head = h.AddLabel("<size=80%><color=#A89E89>" + column.Label + "</color></size>").Width(Column(column));
+                    if (column.Help.Length > 0) head.Tooltip(column.Label, column.Help);
+                }
+            });
+            foreach (var name in names)
+                v.AddRebuildableSection(row =>
+                {
+                    var cells = table.Section(name).Items;
+                    var line = row.HStack(h =>
+                    {
+                        h.AddLabel(name).MinWidth(NameWidth).FlexibleWidth();
+                        foreach (var cell in cells)
+                        {
+                            var box = h.HStack(c => { if (cell.Visible) DrawControl(c, row, cell, Column(cell)); }).Width(Column(cell));
+                            if (!CanUse(cell)) Gray(box.gameObject);
+                        }
+                    }); Level(line);
+                    RowWatcher.On(line.gameObject, () => string.Join("|", cells.Select(State)), row.SetNeedsRebuild);
+                });
+        }
+
+        private static float Column(Setting s)
+        {
+            switch (s.Kind)
+            {
+                case SettingKind.Toggle: return 60f;
+                case SettingKind.Number: return 70f;
+                case SettingKind.Button: return 90f;
+                case SettingKind.Slider: case SettingKind.Choice: return 150f;
+                default: return 110f;
+            }
+        }
+
+        private void DrawPicture(UIPanelBuilder v, Setting s)
+        {
+            if (!_pictures.TryGetValue(s.Unit, out var picture) || picture == null)
+            {
+                picture = new Texture2D(2, 2);
+                try { picture.LoadImage(File.ReadAllBytes(Path.Combine(_page.Folder, s.Unit))); }
+                catch (IOException) { v.AddLabel("<color=#999999>Picture not found: " + s.Unit + "</color>"); return; }
+                _pictures[s.Unit] = picture;
+            }
+            v.AddLabel("", text =>
+            {
+                var image = new GameObject("Picture", typeof(RectTransform), typeof(RawImage));
+                image.transform.SetParent(text.transform, false);
+                image.GetComponent<RawImage>().texture = picture;
+                var r = (RectTransform)image.transform;
+                r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(0f, 1f); r.pivot = new Vector2(0f, 0.5f);
+                r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(s.Max * picture.width / picture.height, 0f);
+            }).Height(s.Max);
+        }
+
+        private void Set(UIPanelBuilder row, Setting s, object value) { _page.Set(s.Id, value); row.SetNeedsRebuild(); }
+
+        private bool CanUse(Setting s) => s.HasValue ? _page.CanChange(s) : s.Enabled;
+
+        // Everything a row shows that can change without a click in it.
+        private string State(Setting s)
+        {
+            if (!s.Visible) return "hidden";
+            var what = CanUse(s) ? "" : "gray";
+            if (s.HasValue) what += _page.WhyNot(s) + _page.Get(s.Id) + (s.OpenChoices ? string.Join("\n", s.Choices()) : "");
+            if (s.HasSections) what += string.Join("\n", s.Names()) + "|" + s.Chosen;
+            if (s.Kind == SettingKind.Live) what += Live(s);
+            if (s.Kind == SettingKind.Progress) what += Amount(s).ToString("0.00");
+            return what;
+        }
+
+        private static string Live(Setting s)
+        {
+            try { return s.LiveText() ?? ""; }
+            catch (Exception) { return "-"; } // for example no map loaded yet
+        }
+
+        private static float Amount(Setting s)
+        {
+            try { return s.Amount(); }
+            catch (Exception) { return 0f; }
+        }
+
+        // Controls keep their own height and sit in the middle of a tall row.
+        private static void Level(RectTransform line)
+        {
+            var group = line.GetComponent<HorizontalLayoutGroup>();
+            group.childForceExpandHeight = false; group.childAlignment = TextAnchor.MiddleLeft;
+        }
+
+        private static void Gray(GameObject o)
+        {
+            var group = o.AddComponent<CanvasGroup>();
+            group.alpha = 0.45f; group.interactable = false; group.blocksRaycasts = false;
         }
 
         private static string Number(float n) => n.ToString("0.###", CultureInfo.InvariantCulture);

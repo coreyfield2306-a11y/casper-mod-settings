@@ -14,8 +14,8 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Reference Include="$(GameManagedDir)/mscorlib.dll;$(GameManagedDir)/netstandard.dll;$(GameManagedDir)/System.dll;$(GameManagedDir)/System.Core.dll" Private="false" />
-    <Reference Include="$(GameManagedDir)/Railroader.dll;$(GameManagedDir)/Railroader.Modding.dll;$(GameManagedDir)/Core.dll;$(GameManagedDir)/Newtonsoft.Json.dll" Private="false" />
-    <Reference Include="$(GameManagedDir)/UnityEngine.dll;$(GameManagedDir)/UnityEngine.CoreModule.dll;$(GameManagedDir)/UnityEngine.UI.dll;$(GameManagedDir)/UnityEngine.UIModule.dll;$(GameManagedDir)/UnityEngine.TextRenderingModule.dll;$(GameManagedDir)/Unity.TextMeshPro.dll;$(GameManagedDir)/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(GameManagedDir)/Railroader.dll;$(GameManagedDir)/Railroader.Modding.dll;$(GameManagedDir)/KeyValue.Runtime.dll;$(GameManagedDir)/Core.dll;$(GameManagedDir)/Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(GameManagedDir)/UnityEngine.dll;$(GameManagedDir)/UnityEngine.CoreModule.dll;$(GameManagedDir)/UnityEngine.UI.dll;$(GameManagedDir)/UnityEngine.UIModule.dll;$(GameManagedDir)/UnityEngine.ImageConversionModule.dll;$(GameManagedDir)/UnityEngine.TextRenderingModule.dll;$(GameManagedDir)/Unity.TextMeshPro.dll;$(GameManagedDir)/Unity.InputSystem.dll" Private="false" />
     <Reference Include="$(HarmonyPath)" Private="false" />
   </ItemGroup>
 </Project>
