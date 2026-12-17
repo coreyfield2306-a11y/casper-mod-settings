@@ -20,7 +20,7 @@ namespace CasperSettings
     internal static class ModSettings
     {
         /// <summary>Raise with every change to the kit. The highest revision installed shows the window.</summary>
-        public const int Revision = 2;
+        public const int Revision = 3;
 
         internal static Copy Self { get; private set; }
         internal static IModLogger Log { get; private set; }

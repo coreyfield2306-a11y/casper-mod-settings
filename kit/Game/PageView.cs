@@ -189,8 +189,9 @@ namespace CasperSettings
                     else h.AddDropdown(choices, choices.IndexOf(now), i => Set(row, s, choices[i])).Width(width);
                     break;
                 case SettingKind.Color:
-                    string picked = null; // stored when the picker closes: drawing the row again would shut it
-                    h.AddColorDropdown(_page.GetText(s.Id), () => { }, hex => picked = hex, hex => Set(row, s, hex ?? picked)).Width(width);
+                    // Stored when the picker closes: drawing the row again would shut it. No color then means its Default button was
+                    // pressed or the code box was emptied: the setting goes back to its own starting color.
+                    h.AddColorDropdown(_page.GetText(s.Id), () => { }, _ => { }, hex => Set(row, s, hex ?? s.Default)).Width(width);
                     break;
                 case SettingKind.Hotkey:
                     var key = _page.GetText(s.Id);
